@@ -1,3 +1,7 @@
+# 0.3.3
+
+Die vollständige Spielansicht zeigt zusätzlich 140+, 100+, Doppel getroffen (Treffer/Versuche) und 100+ Checkouts. Bei fehlenden Daten erscheint ein Strich. Die Kurzansicht bleibt unverändert.
+
 # 0.3.2
 
 In der vollständigen Spielansicht erscheint das höchste Checkout pro Spieler unter der Checkout-Quote. Ein Strich steht für einen fehlenden Wert.
