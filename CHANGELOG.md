@@ -1,3 +1,7 @@
+# 0.3.4
+
+Die Karte zeigt den aktuellen PDC-Rang dezent hinter dem Namen im Live-Spiel, in der Vorschau, im Spielplan, in den Ergebnissen, im Turnierbaum und bei den Favoriten. Der Mauszeiger über der Nummer zeigt den Tabellenstand. Bei fehlender oder mehrdeutiger Zuordnung entfällt die Nummer. Ergebnisse zeigen den zuletzt geladenen Rang, nicht den historischen Rang am Spieltag.
+
 # 0.3.3
 
 Die vollständige Spielansicht zeigt zusätzlich 140+, 100+, Doppel getroffen (Treffer/Versuche) und 100+ Checkouts. Bei fehlenden Daten erscheint ein Strich. Die Kurzansicht bleibt unverändert.

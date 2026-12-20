@@ -1,4 +1,4 @@
-// Darts Live Card 0.3.3
+// Darts Live Card 0.3.4
 (() => {
 const css = `<style>
 :host{display:block;--mint:#68f0c1;--sky:#89baff;--muted:#a3b6cc;--line:#ffffff16;--surface:#121e2e}
@@ -26,6 +26,9 @@ header{border-bottom:1px solid var(--line)}
 .trio{display:grid;grid-template-columns:1fr minmax(58px,19%) 1fr;align-items:center;text-align:center;gap:4px}
 .trio>*{min-width:0}
 .name{justify-content:center;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere;font-weight:700;font-size:clamp(18px,2.1cqw,31px);line-height:1.15;letter-spacing:-.5px}
+.rank{display:inline-block;margin-inline-start:.38em;vertical-align:middle;white-space:nowrap;letter-spacing:0;font-size:11px;font-weight:500;line-height:1.2;color:var(--muted);cursor:help}
+.name .rank,.idle .rank{font-size:clamp(11px,.52em,16px)}
+.duel .rank,.tag .rank{font-size:10px}
 .flag{display:inline-block;width:25px;height:16px;border-radius:3px;box-shadow:0 0 0 1px #ffffff28;flex:none;vertical-align:middle}
 .ico{font-size:11px;letter-spacing:.5px;color:var(--muted)}
 .star{color:#ffd47c;font-style:normal}
@@ -167,6 +170,25 @@ const labels=["1. Runde","2. Runde","3. Runde","Achtelfinale","Viertelfinale","H
 const lengths=[5,5,7,7,9,11,13];
 const norm=s=>key(s).replace(/[^a-z0-9]/g,"").replace(/^christopherdobey$/,"chrisdobey");
 const seeds=new Map(draw.flat().map((n,i)=>[norm(n),i]));
+function rankLookup(date,rows){
+ const byId=new Map(), byName=new Map();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(rows))return ()=>"";
+ const stamp=date.split("-").reverse().join(".");
+ for(const row of rows){
+  if(!Array.isArray(row))continue;
+  const [id,name,position]=row;
+  if(typeof name!=="string"||!Number.isInteger(position)||position<1)continue;
+  if(id)byId.set(id,position);
+  const full=norm(name);
+  if(full)byName.set(full,byName.has(full)?null:position);
+ }
+ return (name,id)=>{
+  const pos=id?byId.get(id):byName.get(norm(name));
+  if(!pos)return "";
+  const info="PDC Order of Merit · Platz "+pos+" · Stand "+stamp;
+  return '<span class="rank" title="'+info+'" aria-label="'+info+'">#'+pos+'</span>';
+ };
+}
 const roundIndex=r=>{
  const code=norm(r||"");
  return [["roundone","round1","first","firstround","last128","r128","1"],["roundtwo","round2","second","secondround","last64","r64","2"],["roundthree","round3","third","thirdround","last32","r32","3"],["roundfour","round4","fourth","fourthround","last16","roundof16","r16","4"],["quarterfinal","quarterfinals","qf","5"],["semifinal","semifinals","sf","6"],["final","f","7"]].findIndex(x=>x.includes(code));
@@ -229,11 +251,13 @@ class DartsWM extends HTMLElement {
   const fixtures=schedule.fixtures?.length?schedule.fixtures:(schedule.items||[]).map(name=>({name}));
   const next=fixtures[0],countries=new Map();
   for(const item of [...results,...fixtures,...tomorrow,meta])for(const [n,c] of Object.entries(item.countries||{}))countries.set(key(n),key(c).replace(/^gb-/,""));
-  function player(name){
+  const rank=rankLookup(demo?"":val("rankings"),attr("rankings").rows);
+  function player(name,id){
    const n=key(name),raw=countries.get(n)||lookup.get(n)||"",code=Object.hasOwn(aliases,raw)?aliases[raw]:raw;
    const star=favorites.some(f=>n.includes(key(f)))?'<i class="star" title="Favorit">★</i>':"";
    const text=escape(name||"–");
-   return {icon:flag(code)+star,label:code==="de"?'<span class="german">'+text+'</span>':text};
+   const label=code==="de"?'<span class="german">'+text+'</span>':text;
+   return {icon:flag(code)+star,label:label+rank(name,id)};
   }
   const clock=f=>f?.at?'<span class="clock" data-when="'+Number(f.at)+'"></span>':"";
   const heading=(title,n)=>'<div class="line"><h3>'+title+'</h3><span class="badge">'+n+'</span></div>';
@@ -242,7 +266,7 @@ class DartsWM extends HTMLElement {
   function entry(row,i){
    const result=row.score!=null, scores=String(row.score).split(":");
    const players=split(row.name).map((name,j)=>{
-    const p=player(name);
+    const p=player(name,row.player_ids?.[j]);
     return '<div class="pair '+(result&&!j?'winner':'')+'">'+p.icon+'<span>'+p.label+'</span>'+(result?'<b>'+escape(scores[j]||"–")+'</b>':'')+'</div>';
    }).join("");
    const date=result?String(row.date||"").replace(/^\d{4}-(\d{2})-(\d{2})$/,"$2.$1."):row.at?time(row.at*1000):"Zeit offen";
@@ -277,7 +301,7 @@ class DartsWM extends HTMLElement {
    const turn='<span title="Am Wurf" aria-label="Am Wurf">🎯</span>';
    const sets=Array.isArray(meta.sets)?meta.sets:[];
    const history=sets.length?'<div class="history">'+sets.map((p,j)=>'<span><small>Satz '+(j+1)+'</small>'+escape(p[0]??"–")+' : '+escape(p[1]??"–")+'</span>').join("")+'</div>':"";
-   const team=i=>{const p=player(val("player_"+i));return '<div><div class="center">'+(i===meta.throwing?turn:"")+p.icon+'</div><div class="name">'+p.label+'</div></div>'};
+   const team=i=>{const p=player(val("player_"+i),meta.player_ids?.[i-1]);return '<div><div class="center">'+(i===meta.throwing?turn:"")+p.icon+'</div><div class="name"><span>'+p.label+'</span></div></div>'};
    const score=(n,lead)=>'<div class="score '+(lead?"lead":"")+'">'+fmt(n)+'</div>';
    const points=meta.remaining_points;
    const valid=Array.isArray(points)&&points.length===2&&points.every(v=>Number.isInteger(v)&&v>=0&&v<=501);
@@ -291,14 +315,15 @@ class DartsWM extends HTMLElement {
   }
   const wins=new Map();
   for(const r of results){const n=split(r.name)[0];wins.set(n,(wins.get(n)||0)+1)}
-  const archive=[...wins].sort((a,b)=>b[1]-a[1]).map(([n,k])=>'<div class="fixture"><span>'+escape(n)+'</span><b>'+k+'</b></div>').join("");
+  const archive=[...wins].sort((a,b)=>b[1]-a[1]).map(([n,k])=>'<div class="fixture"><span>'+escape(n)+rank(n)+'</span><b>'+k+'</b></div>').join("");
   const ok=demo||status==="DartsAPI",offline=!status||!["on","off"].includes(liveObj?.state);
   const idle=offline?"Daten nicht verfügbar":!ok?escape(status):next?"Spielpause":"Kein Live-Spiel";
   const eliminated=new Set(results.filter(r=>r.wm||demo).map(r=>norm(split(r.name)[1]||"")));
   const tag=f=>{
    const full=draw.flat().filter(n=>norm(n)===norm(f)||key(n).endsWith(" "+key(f)));
    const lost=full.length===1 && eliminated.has(norm(full[0]));
-   return lost?'<span class="tag out"><del>'+escape(f)+'</del> · aus</span>':'<span class="tag"><i class="star">★</i> '+escape(f)+'</span>';
+   const position=full.length===1?rank(full[0]):full.length===0?rank(f):"";
+   return lost?'<span class="tag out"><del>'+escape(f)+'</del>'+position+' · aus</span>':'<span class="tag"><i class="star">★</i> '+escape(f)+position+'</span>';
   };
   const error={"401":"Schlüssel in der Integration prüfen.","402":"Tarif oder Zeitfenster prüfen.","429":"Abfragelimit erreicht. Später erneut versuchen.","422":"Abfrageparameter prüfen."}[String(status).slice(-3)];
   const day=String(meta.source_day||"").split("-").reverse().join(".");
@@ -308,7 +333,7 @@ class DartsWM extends HTMLElement {
     (previous.length?list(previous,entry,"yesterday",5):'<p>Für diesen Tag liegen keine passenden WM-Ergebnisse vor.</p>'):
     '<p>'+escape(error||status)+'</p>')+'<p>Der kostenlose Tarif liefert den Vortag. Live-Daten und kommende Spiele sind nicht enthalten.</p></div>';
   const tree=!compact&&this.tree;
-  const body=tree?bracket(demo?[]:results,player,this.level):free&&status!=="Archiv"?freePanel():live?board():'<div class="idle"><span class="label">'+idle+'</span>'+(next?'<h2>'+escape(next.name)+'</h2>'+clock(next):"")+'</div>';
+  const body=tree?bracket(demo?[]:results,player,this.level):free&&status!=="Archiv"?freePanel():live?board():'<div class="idle"><span class="label">'+idle+'</span>'+(next?'<h2>'+split(next.name).map((n,i)=>escape(n)+rank(n,next.player_ids?.[i])).join(" – ")+'</h2>'+clock(next):"")+'</div>';
   const statsAt=Date.parse(meta.statistics_at);
   const statsLabel=live&&Number.isFinite(statsAt)?'<span>Statistik '+time(statsAt,true)+'</span>':"";
   const footer='<footer><span>'+escape(status||"Darts Live prüfen")+'</span>'+statsLabel+'<span>'+(isNaN(stamp)?"":"Aktualisiert "+time(stamp,true))+'</span></footer>';

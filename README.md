@@ -1,6 +1,6 @@
 # Darts Live Card · WM 2026/27
 
-Version 0.3.3 · Mit simulierten Daten geprüft.
+Version 0.3.4 · Mit simulierten Daten geprüft.
 
 Zuerst [Darts Live](https://github.com/Obstiii/ha-darts-live) installieren. Dieses Repository in HACS als Dashboard hinzufügen, herunterladen und den Browser neu laden. Eine manuelle Karte hinzufügen.
 
@@ -10,6 +10,12 @@ layout: full
 ```
 
 Für die Kurzansicht layout auf compact setzen. Die Entitäts-IDs mit dartswm_ beibehalten.
+
+## Version 0.3.4
+
+Die Karte zeigt den aktuellen PDC-Rang dezent hinter dem Namen im Live-Spiel, in der Vorschau, im Spielplan, in den Ergebnissen, im Turnierbaum und bei den Favoriten. Der Mauszeiger über der Nummer zeigt den Tabellenstand. Bei fehlender oder mehrdeutiger Zuordnung entfällt die Nummer. Ergebnisse zeigen den zuletzt geladenen Rang, nicht den historischen Rang am Spieltag.
+
+Beide Komponenten aus main aktualisieren, Home Assistant neu starten und das Dashboard neu laden. Die vorhandene Konfiguration bleibt gültig.
 
 ## Version 0.3.3
 
