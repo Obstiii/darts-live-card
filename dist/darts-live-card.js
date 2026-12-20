@@ -1,4 +1,4 @@
-// Darts Live Card 0.3.1
+// Darts Live Card 0.3.2
 (() => {
 const css = `<style>
 :host{display:block;--mint:#68f0c1;--sky:#89baff;--muted:#a3b6cc;--line:#ffffff16;--surface:#121e2e}
@@ -38,7 +38,7 @@ header{border-bottom:1px solid var(--line)}
 .legs{font-size:clamp(27px,3.2cqw,42px);font-weight:680;line-height:1.15}
 .sets{margin:18px 0 6px}
 .stats{border-top:1px solid var(--line);margin-top:27px;padding-top:20px;display:grid;gap:16px}
-.stat{display:grid;grid-template-columns:1fr minmax(78px,20%) 1fr;text-align:center;align-items:center;font-size:13px;color:var(--muted)}
+.stat{display:grid;grid-template-columns:1fr minmax(126px,20%) 1fr;text-align:center;align-items:center;font-size:13px;color:var(--muted)}
 .stat b{font-size:20px;color:#f4f8ff}
 .stat b:first-child{text-align:left}.stat b:last-child{text-align:right}
 .track{height:5px;border-radius:4px;background:#ffffff14;margin-top:6px;overflow:hidden}
@@ -275,7 +275,7 @@ class DartsWM extends HTMLElement {
    return format+trio(team(1),'<span class="vs">VS</span>',team(2),"teams")+
      trio(score(s,diff>0),'<span class="label">Sätze</span>',score(t,diff<0),"sets")+
      trio('<div>'+fmt(l)+'</div>','<span class="label">Legs</span>','<div>'+fmt(r)+'</div>',"legs")+rest+leg+
-     (compact?"":history+'<div class="stats">'+stat("average","Average",120)+stat("max180","180er")+stat("checkout","Checkout",100)+'</div>');
+     (compact?"":history+'<div class="stats">'+stat("average","Average",120)+stat("max180","180er")+stat("checkout","Checkout",100)+stat("highest_checkout","Höchstes Checkout")+'</div>');
   }
   const wins=new Map();
   for(const r of results){const n=split(r.name)[0];wins.set(n,(wins.get(n)||0)+1)}

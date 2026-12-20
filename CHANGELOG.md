@@ -1,3 +1,7 @@
+# 0.3.2
+
+In der vollständigen Spielansicht erscheint das höchste Checkout pro Spieler unter der Checkout-Quote. Ein Strich steht für einen fehlenden Wert.
+
 # 0.3.1
 
 Laufender Satz und Leg, Restpunkte bei expliziten Daten, Zeit der letzten Statistik, korrigierte Flaggen und nur ein Countdown im Spielplan. Bei fehlender Runde verwendet die Karte die Position der beiden Teilnehmer in der WM-Auslosung.
