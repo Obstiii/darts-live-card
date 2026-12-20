@@ -1,4 +1,4 @@
-// Darts Live Card 0.2.0
+// Darts Live Card 0.3.0
 (() => {
 const css = `<style>
 :host{display:block;--mint:#68f0c1;--sky:#89baff;--muted:#a3b6cc;--line:#ffffff16;--surface:#121e2e}
@@ -83,6 +83,37 @@ header,footer,section{padding:14px}
 .stat b{font-size:17px}.pair{font-size:13px}
 .next{flex-wrap:wrap}
 }
+
+.nav,.rounds,.history{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+button{color:#dbe9fb;border:1px solid var(--line);border-radius:10px;background:#ffffff08;padding:9px 13px;font:inherit;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#68f0c115;color:var(--mint);border-color:#68f0c155}
+button:focus-visible{outline:2px solid var(--sky)}
+.tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:18px}
+.column{display:grid;grid-template-rows:34px;grid-auto-rows:1fr}
+.node{position:relative;display:grid;align-items:center;padding:5px 0}
+.duel{border-radius:12px;padding:12px;border:1px solid var(--line);background:#101b2c;display:grid;gap:7px}
+.child:after,.parent:before{content:"";position:absolute;border-color:#58758b;border-style:solid;border-width:0}
+.child:after{left:100%;width:13px;height:50%;border-right-width:1px}
+.child:nth-child(even):after{top:50%;border-top-width:1px}
+.child:nth-child(odd):after{bottom:50%;border-bottom-width:1px}
+.parent:before{right:100%;width:13px;border-top-width:1px}
+.wrap.treeview{display:block}
+.treeview .arena{max-width:1060px;padding-top:12px}
+.history{justify-content:center;margin-top:18px}
+.history span{background:#ffffff09;color:#dcecff;border:1px solid var(--line);border-radius:8px;padding:5px 11px;text-align:center}
+.history small{display:block;font-size:9px}
+.history span:last-child{border-color:#68f0c16b;color:var(--mint)}
+.out{color:#a7b3c2}.out del{opacity:.8}
+.format{color:var(--muted);text-align:center;margin:0 0 16px}
+.free h2{margin-bottom:6px}.free p{color:var(--muted);line-height:1.55}
+.free .fixture{padding:14px 0}.free .pair{font-size:16px}
+@container(max-width:600px){
+ .tree{gap:14px}.child:after,.parent:before{width:7px}
+ .duel{padding:7px}.duel .pair{font-size:12px;gap:4px}.duel .flag,.duel .ico{display:none}
+ .column h3{font-size:12px}.column{grid-template-rows:44px}
+ .rounds button{font-size:12px;padding:7px}.nav button{font-size:12px}
+ .history span{padding:4px 7px}
+}
 </style>`;
 const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clean = value => [undefined,null,"unknown","unavailable",""].includes(value) ? "" : value;
@@ -119,9 +150,43 @@ const numeric = s => {
 const fmt = (v,percent=false) => v===null?"–":v.toLocaleString("de-DE",{maximumFractionDigits:2})+(percent?" %":"");
 const logo='<svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#68f0c1" stroke-width="2.4" aria-hidden="true"><circle cx="14" cy="18" r="12"/><circle cx="14" cy="18" r="6"/><path d="M14 18L28 4M23 9V5L27 1V5H31L27 9Z" stroke-linejoin="round"/></svg>';
 const split = n=>String(n||"").split(/\s+[–—-]\s+/);
+
+// Official PDC 2026/27 draw. Only advance players when both names match a bracket slot.
+const draw=[["Luke Littler","Christian Kist"],["Maik Kuivenhoven","Adam Sevada"],["Joe Cullen","Tommy Morris"],["Scott Williams","Jeffrey de Zwaan"],["Chris Dobey","Cor Dekker"],["Ian White","Kam Weng Cheng"],["Kevin Doets","Dawid Herberg"],["Connor Scutt","Carl Wilson"],["James Wade","Beau Greaves"],["Gabriel Clemens","Mal Cuming"],["Cameron Menzies","Jack Drayton"],["Jeffrey de Graaf","David Fidler"],["Nathan Aspinall","Jimmy van Schie"],["Callan Rydz","Kaya Baysal"],["Rob Cross","Derek Coulson"],["Ricardo Pietreczko","Daniel Klose"],["Luke Humphries","Owen Bates"],["Bradley Brooks","Paul Krohne"],["William O'Connor","Lihao Wen"],["Ritchie Edhouse","Darius Labanauskas"],["Josh Rock","Adam Gawlas"],["James Hurrell","Charlie Manby"],["Jermaine Wattimena","Jesus Salate"],["Ricky Evans","Darryl Pilgrim"],["Jonny Clayton","Joe Hunt"],["Cristo Reyes","Archie Self"],["Andrew Gilding","Lok Yin Lee"],["Kim Huybrechts","Haruki Muramatsu"],["Martin Schindler","Mario Vandenbogaerde"],["Karel Sedlacek","David Munyua"],["Krzysztof Ratajski","Jim Long"],["Sebastian Bialecki","Christian Perez"],["Gian van Veen","Fred Krueger"],["Peter Wright","Henry Coates"],["Daryl Gurney","Andras Borbely"],["Mensur Suljović","Stef Kosters"],["Danny Noppert","Brayden Hall"],["Justin Hood","Daniel Larsson"],["Gary Anderson","Jurjen van der Velde"],["Michael Smith","Brody Klinge"],["Ross Smith","Rusty-Jake Rodriguez"],["Rob Owen","David Cameron"],["Niels Zonneveld","Gary Mawson"],["Madars Razma","Paolo Nebrida"],["Stephen Bunting","Motomu Sakai"],["Lukas Wenig","Vicky Pruim"],["Dirk van Duijvenbode","Rudie van Staden"],["Raymond van Barneveld","Gemma Hayter"],["Gerwyn Price","Raymond Smith"],["Alan Soutar","Alexander Merkx"],["Niko Springer","Tom Bissell"],["Brendan Dolan","Ryuta Arihara"],["Ryan Searle","Tom Sykes"],["Mickey Mansell","Cam Crabtree"],["Luke Woodhouse","Ben Robb"],["Richard Veenstra","Man Lok Leung"],["Michael van Gerwen","Jose Marques"],["Keane Barry","Fallon Sherrock"],["Ryan Joyce","Leon Weber"],["Mike De Decker","Nitin Kumar"],["Wessel Nijman","Jamai van den Herik"],["Max Hopp","Greg Ritchie"],["Damon Heta","Anton Ostlund"],["Dave Chisnall","Lisa Ashton"]];
+const labels=["1. Runde","2. Runde","3. Runde","Achtelfinale","Viertelfinale","Halbfinale","Finale"];
+const lengths=[5,5,7,7,9,11,13];
+const norm=s=>key(s).replace(/[^a-z0-9]/g,"").replace(/^christopherdobey$/,"chrisdobey");
+const seeds=new Map(draw.flat().map((n,i)=>[norm(n),i]));
+const roundIndex=r=>{
+ const code=norm(r||"");
+ return [["roundone","round1","first","firstround","last128","r128","1"],["roundtwo","round2","second","secondround","last64","r64","2"],["roundthree","round3","third","thirdround","last32","r32","3"],["roundfour","round4","fourth","fourthround","last16","roundof16","r16","4"],["quarterfinal","quarterfinals","qf","5"],["semifinal","semifinals","sf","6"],["final","f","7"]].findIndex(x=>x.includes(code));
+};
+function bracket(results,player,selected){
+ const levels=Array.from({length:7},(_,i)=>Array.from({length:64>>i},(_,j)=>({names:i?[null,null]:[...draw[j]],scores:[]})));
+ for(const row of results){
+  if(!row.wm)continue;
+  const names=split(row.name),a=seeds.get(norm(names[0])),b=seeds.get(norm(names[1]));
+  if(a==null||b==null||a===b)continue;
+  const level=Math.floor(Math.log2(a^b));
+  if(roundIndex(row.round)>=0 && roundIndex(row.round)!==level)continue;
+  const index=a>>(level+1), slot=levels[level][index],side=(a>>level)&1;
+  slot.names[side]=names[0];slot.names[1-side]=names[1];slot.win=side;
+  const score=String(row.score).split(":");
+  slot.scores[side]=score[0];slot.scores[1-side]=score[1];
+  if(level<6)levels[level+1][index>>1].names[index%2]=names[0];
+ }
+ const cell=(slot,j,k)=>'<div class="duel">'+slot.names.map((n,s)=>{
+  const p=player(n||"");
+  return '<div class="pair '+(s===slot.win?"winner":"")+'">'+(n?p.icon+'<span>'+p.label+'</span>':'<span class="muted">Sieger '+(j?labels[j-1]:"")+' · '+(2*k+s+1)+'</span>')+'<b>'+escape(slot.scores[s]??"")+'</b></div>';
+ }).join("")+'</div>';
+ const start=Math.min(selected,5);
+ const columns=[start,start+1].map((j,i)=>'<div class="column"><h3>'+labels[j]+' · Best of '+lengths[j]+'</h3>'+levels[j].map((slot,k)=>'<div class="node '+(i?"parent":"child")+'">'+cell(slot,j,k)+'</div>').join("")+'</div>').join("");
+ return '<p class="muted">WM 2026/27 · Auslosung und lokal erfasste Ergebnisse. Offene Felder können bereits entschieden sein.</p><div class="rounds">'+labels.slice(0,6).map((label,i)=>'<button data-level="'+i+'" aria-pressed="'+(start===i)+'">'+label+' → '+labels[i+1]+'</button>').join("")+'</div><div class="tree">'+columns+'</div>';
+}
+
 class DartsWM extends HTMLElement {
- constructor(){super();this.attachShadow({mode:"open"});this.open=new Set()}
- setConfig(c){this.cfg=c;this.last=null;if(this.data)this.hass=this.data}
+ constructor(){super();this.attachShadow({mode:"open"});this.open=new Set();this.level=0}
+ setConfig(c){this.cfg=c;this.tree=c.layout==="bracket";this.last=null;if(this.data)this.hass=this.data}
  connectedCallback(){this.timer()}
  disconnectedCallback(){clearInterval(this.clock)}
  getCardSize(){return this.cfg?.layout==="compact"?4:11}
@@ -148,11 +213,12 @@ class DartsWM extends HTMLElement {
   const favorites=(Array.isArray(fav)?fav:String(fav).split(",")).map(s=>String(s).trim()).filter(Boolean);
   const time=(ts,seconds=false)=>new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{}),timeZone:h.config?.time_zone});
   const stamp=Date.parse(meta.updated_at||obj("status")?.last_updated);
+  const free=meta.mode==="DartsAPI Free",tomorrow=attr("schedule").tomorrow||[];
   const results=attr("results").items||[];
   const schedule=attr("schedule");
   const fixtures=schedule.fixtures?.length?schedule.fixtures:(schedule.items||[]).map(name=>({name}));
   const next=fixtures[0],countries=new Map();
-  for(const item of [...results,...fixtures,meta])for(const [n,c] of Object.entries(item.countries||{}))countries.set(key(n),key(c).replace(/^gb-/,""));
+  for(const item of [...results,...fixtures,...tomorrow,meta])for(const [n,c] of Object.entries(item.countries||{}))countries.set(key(n),key(c).replace(/^gb-/,""));
   function player(name){
    const n=key(name),raw=countries.get(n)||lookup.get(n)||"",code=Object.hasOwn(aliases,raw)?aliases[raw]:raw;
    const star=favorites.some(f=>n.includes(key(f)))?'<i class="star" title="Favorit">★</i>':"";
@@ -184,25 +250,51 @@ class DartsWM extends HTMLElement {
   function board(){
    const [s,t]=values("sets"),[l,r]=values("legs");
    const diff=s===null||t===null?0:s-t||(l!==null&&r!==null?l-r:0);
-   const team=i=>{const p=player(val("player_"+i));return '<div><div class="center">'+p.icon+'</div><div class="name">'+p.label+'</div></div>'};
+   const ri=roundIndex(meta.round), best=Number(meta.best_of)||lengths[ri];
+   const format=ri>=0?'<div class="format">'+labels[ri]+' · Best of '+best+' Sätze</div>':"";
+   const turn='<span title="Am Wurf" aria-label="Am Wurf">🎯</span>';
+   const sets=Array.isArray(meta.sets)?meta.sets:[];
+   const history=sets.length?'<div class="history">'+sets.map((p,j)=>'<span><small>Satz '+(j+1)+'</small>'+escape(p[0])+' : '+escape(p[1])+'</span>').join("")+'</div>':"";
+   const team=i=>{const p=player(val("player_"+i));return '<div><div class="center">'+(i===meta.throwing?turn:"")+p.icon+'</div><div class="name">'+p.label+'</div></div>'};
    const score=(n,lead)=>'<div class="score '+(lead?"lead":"")+'">'+fmt(n)+'</div>';
-   return trio(team(1),'<span class="vs">VS</span>',team(2),"teams")+
+   return format+trio(team(1),'<span class="vs">VS</span>',team(2),"teams")+
      trio(score(s,diff>0),'<span class="label">Sätze</span>',score(t,diff<0),"sets")+
      trio('<div>'+fmt(l)+'</div>','<span class="label">Legs</span>','<div>'+fmt(r)+'</div>',"legs")+
-     (compact?"":'<div class="stats">'+stat("average","Average",120)+stat("max180","180er")+stat("checkout","Checkout",100)+'</div>');
+     (compact?"":history+'<div class="stats">'+stat("average","Average",120)+stat("max180","180er")+stat("checkout","Checkout",100)+'</div>');
   }
   const wins=new Map();
   for(const r of results){const n=split(r.name)[0];wins.set(n,(wins.get(n)||0)+1)}
   const archive=[...wins].sort((a,b)=>b[1]-a[1]).map(([n,k])=>'<div class="fixture"><span>'+escape(n)+'</span><b>'+k+'</b></div>').join("");
   const ok=demo||status==="DartsAPI",offline=!status||!["on","off"].includes(liveObj?.state);
   const idle=offline?"Daten nicht verfügbar":!ok?escape(status):next?"Spielpause":"Kein Live-Spiel";
-  const body=live?board():'<div class="idle"><span class="label">'+idle+'</span>'+(next?'<h2>'+escape(next.name)+'</h2>'+clock(next):"")+'</div>';
+  const eliminated=new Set(results.filter(r=>r.wm||demo).map(r=>norm(split(r.name)[1]||"")));
+  const tag=f=>{
+   const full=draw.flat().filter(n=>norm(n)===norm(f)||key(n).endsWith(" "+key(f)));
+   const lost=full.length===1 && eliminated.has(norm(full[0]));
+   return lost?'<span class="tag out"><del>'+escape(f)+'</del> · aus</span>':'<span class="tag"><i class="star">★</i> '+escape(f)+'</span>';
+  };
+  const error={"401":"Schlüssel in der Integration prüfen.","402":"Tarif oder Zeitfenster prüfen.","429":"Abfragelimit erreicht. Später erneut versuchen.","422":"Abfrageparameter prüfen."}[String(status).slice(-3)];
+  const day=String(meta.source_day||"").split("-").reverse().join(".");
+  const previous=results.filter(r=>r.date===meta.source_day);
+  const freePanel=()=>'<div class="free"><span class="label">Ergebnisse · UTC</span><h2>'+escape(day)+'</h2>'+
+   (status==="DartsAPI Free"?'<p>'+Number(meta.matched||0)+' WM-Spiele · '+Number(meta.received||0)+' PDC-Ergebnisse abgerufen</p>'+
+    (previous.length?list(previous,entry,"yesterday",5):'<p>Für diesen Tag liegen keine passenden WM-Ergebnisse vor.</p>'):
+    '<p>'+escape(error||status)+'</p>')+'<p>Der kostenlose Tarif liefert den Vortag. Live-Daten und kommende Spiele sind nicht enthalten.</p></div>';
+  const tree=!compact&&this.tree;
+  const body=tree?bracket(demo?[]:results,player,this.level):free&&status!=="Archiv"?freePanel():live?board():'<div class="idle"><span class="label">'+idle+'</span>'+(next?'<h2>'+escape(next.name)+'</h2>'+clock(next):"")+'</div>';
   const footer='<footer><span>'+escape(status||"Darts Live prüfen")+'</span><span>'+(isNaN(stamp)?"":"Aktualisiert "+time(stamp,true))+'</span></footer>';
-  const side='<aside><section>'+heading("Heutiger Spielplan",fixtures.length)+(list(fixtures,entry,"schedule")||'<span class="muted">Keine weiteren Begegnungen</span>')+'</section>'+
+  const tomorrowPanel='<details data-id="tomorrow" '+(this.open.has("tomorrow")?"open":"")+'><summary>Morgen ('+tomorrow.length+')</summary>'+(tomorrow.map(r=>entry(r,1)).join("")||'<p class="muted">Keine Begegnungen gemeldet</p>')+'</details>';
+  const side='<aside>'+((free||status==="Archiv"||status==="Archiv abgelaufen")?'':'<section>'+heading("Heutiger Spielplan",fixtures.length)+(list(fixtures,entry,"schedule")||'<span class="muted">Keine weiteren Begegnungen</span>')+tomorrowPanel+'</section>')+
     '<section>'+heading("Letzte Ergebnisse",results.length)+(list(results,entry,"results")||'<span class="muted">Noch keine Ergebnisse</span>')+
     (archive?'<details data-id="wins" '+(this.open.has("wins")?"open":"")+'><summary>Siege im Archiv</summary>'+archive+'</details>':"")+'</section>'+
-    (favorites.length?'<section>'+heading("Favoriten",favorites.length)+'<div class="tags">'+favorites.map(f=>'<span class="tag"><i class="star">★</i> '+escape(f)+'</span>').join("")+'</div></section>':"")+'</aside>';
-  this.shadowRoot.innerHTML=css+'<ha-card><div class="wrap '+(compact?"compact":"")+'"><main><header><div class="group brand">'+logo+'Darts-WM</div><div class="group">'+(demo?'<span class="badge">Demo</span>':"")+(live?'<span class="badge hot">Live</span>':"")+'</div></header><div class="arena">'+body+'</div>'+footer+'</main>'+(compact?"":side)+'</div></ha-card>';
+    (favorites.length?'<section>'+heading("Favoriten",favorites.length)+'<div class="tags">'+favorites.map(tag).join("")+'</div></section>':"")+'</aside>';
+  const tabs=compact?"":'<div class="nav"><button data-view="board" aria-pressed="'+!tree+'">Übersicht</button><button data-view="tree" aria-pressed="'+tree+'">Turnierbaum</button></div>';
+  this.shadowRoot.innerHTML=css+'<ha-card><div class="wrap '+(compact?"compact":tree?"treeview":"")+'"><main><header><div class="group brand">'+logo+'Darts-WM</div>'+tabs+'<div class="group">'+(free?'<span class="badge">Free</span>':"")+(demo?'<span class="badge">Demo</span>':"")+(live&&!tree?'<span class="badge hot">Live</span>':"")+'</div></header><div class="arena">'+body+'</div>'+footer+'</main>'+(compact||tree?"":side)+'</div></ha-card>';
+  for(const button of this.shadowRoot.querySelectorAll("button"))button.onclick=()=>{
+   if(button.dataset.view)this.tree=button.dataset.view==="tree";
+   if(button.dataset.level!==undefined)this.level=Number(button.dataset.level);
+   this.last=null;this.hass=this.data;
+  };
   for(const d of this.shadowRoot.querySelectorAll("details"))d.ontoggle=()=>{if(d.isConnected)this.open[d.open?"add":"delete"](d.dataset.id)};
   this.timer();
  }

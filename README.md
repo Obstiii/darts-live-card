@@ -1,6 +1,6 @@
 # Darts Live Card · WM 2026/27
 
-Testversion 0.2.0. Noch nicht in Home Assistant oder mit authentifizierten Live-Daten getestet.
+Testversion 0.3.0. Noch nicht in Home Assistant oder mit authentifizierten Live-Daten getestet.
 
 Zuerst [Darts Live](https://github.com/Obstiii/ha-darts-live) installieren. Dieses Repository in HACS als Dashboard hinzufügen, herunterladen und den Browser neu laden. Eine manuelle Karte hinzufügen.
 
@@ -10,6 +10,18 @@ layout: full
 ```
 
 Für die Kurzansicht layout auf compact setzen. Die Entitäts-IDs mit dartswm_ beibehalten.
+
+## Version 0.3.0
+
+Turnierbaum mit Rundenauswahl, Favoritenstatus und Vortagsansicht. Die Spielanzeige unterstützt Satzverlauf, Runde, Wurfmarkierung und den Spielplan von morgen.
+
+In HACS beide Komponenten aus main aktualisieren und Home Assistant neu starten. Browser neu laden. Unter Geräte & Dienste → Darts Live → Konfigurieren die Datenquelle DartsAPI Free wählen, eigenen Schlüssel lokal eingeben und speichern. Die Live-Optionen bleiben im Free-Modus unberücksichtigt. Keine Schlüssel in YAML, Screenshots oder GitHub posten.
+
+Free fragt [Ergebnisse](https://dartsapi.com/documentation/endpoints/results) beim Start und alle vier Stunden ab. Der Anbieter liefert ausschließlich den UTC-Vortag. Frühere Lücken werden nicht rückwirkend gefüllt. Es gibt keine Live-Anzeige und keinen kommenden Spielplan im kostenlosen Modus. Der Sensor sensor.dartswm_status zeigt bei Erfolg DartsAPI Free. Seine Attribute source_day, received und matched enthalten Datum, Anzahl der gelesenen PDC-Ergebnisse und der zugeordneten WM-Spiele. Nur geänderte Ergebnisse werden archiviert. Kein Abruf mehr nach dem 4. Januar 2027 (UTC).
+
+Die Übersicht kann auf den Turnierbaum umgeschaltet werden. Mit layout: bracket startet die Karte dort. Nur erfasste WM-Ergebnisse mit passenden Namen werden zugeordnet. „Aus“ basiert auf einer gespeicherten Niederlage bei eindeutigem Namen. Fehlende Markierung bedeutet keinen sicheren Verbleib im Turnier. Demo-Ergebnisse bleiben vom echten Turnierbaum getrennt. Das Zielscheibensymbol bedeutet „am Wurf“, nicht automatisch den ersten Wurf eines Legs.
+
+[Offizielle Auslosung und Rundenformate](https://images.gc.pdcservices.co.uk/b45ec910-edaa-11f1-98e0-078e6c18a398.pdf) · [Paarungen](https://darts-wm.org/wp-content/uploads/2026/11/darts-wm-2027-turnierbaum.pdf) · [Tarifumfang](https://dartsapi.com/free-api-key)
 
 ## Version 0.2.0
 
