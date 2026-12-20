@@ -1,4 +1,4 @@
-// Darts Live Card 0.3.0
+// Darts Live Card 0.3.1
 (() => {
 const css = `<style>
 :host{display:block;--mint:#68f0c1;--sky:#89baff;--muted:#a3b6cc;--line:#ffffff16;--surface:#121e2e}
@@ -114,6 +114,9 @@ button:focus-visible{outline:2px solid var(--sky)}
  .rounds button{font-size:12px;padding:7px}.nav button{font-size:12px}
  .history span{padding:4px 7px}
 }
+.legno{text-align:center;color:var(--muted);font-size:13px;margin:12px 0 0}
+.points{background:#68f0c10b;border:1px solid #68f0c12e;border-radius:14px;padding:8px 0;margin-top:16px}
+.points b{color:#8ceecf;font-size:clamp(23px,2.4cqw,35px)}
 </style>`;
 const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clean = value => [undefined,null,"unknown","unavailable",""].includes(value) ? "" : value;
@@ -127,6 +130,9 @@ const fallback = {
 const lookup = new Map(Object.entries(fallback).flatMap(([code,names])=>names.map(n=>[key(n),code])));
 const tri=(a,b,c,dir="to bottom")=>"linear-gradient("+dir+","+a+" 33.33%,"+b+" 33.33% 66.66%,"+c+" 66.66%)";
 const flags={
+ no:"linear-gradient(90deg,transparent 28%,#00205b 28% 37%,transparent 37%),linear-gradient(transparent 44%,#00205b 44% 56%,transparent 56%),linear-gradient(90deg,transparent 23%,white 23% 42%,transparent 42%),linear-gradient(#ba0c2f 38%,white 38% 62%,#ba0c2f 62%)",
+ se:"linear-gradient(90deg,transparent 30%,#ffcd00 30% 43%,transparent 43%),linear-gradient(#006aa7 40%,#ffcd00 40% 60%,#006aa7 60%)",
+ jp:"radial-gradient(circle closest-side,#bc002d 59%,white 61%)",
  de:tri("#090909","#e12a35","#ffce33"),nl:tri("#c42b44","white","#264c99"),
  eng:"linear-gradient(90deg,transparent 42%,#d2223a 42% 58%,transparent 58%),linear-gradient(white 39%,#d2223a 39% 61%,white 61%)",
  sct:"linear-gradient(33deg,transparent 43%,white 44% 56%,transparent 57%),linear-gradient(-33deg,#1358a3 43%,white 44% 56%,#1358a3 57%)",
@@ -138,9 +144,10 @@ const flags={
 const aliases={deu:"de",ger:"de",germany:"de",england:"eng",netherlands:"nl",ned:"nl",nld:"nl",scotland:"sct",wales:"wls"};
 function flag(code){
  const label=escape(code.toUpperCase());
+ if(code==="us")return '<svg class="flag" role="img" aria-label="US" viewBox="0 0 247 130" preserveAspectRatio="none"><rect width="247" height="130" fill="white"/><path d="M0 5H247M0 25H247M0 45H247M0 65H247M0 85H247M0 105H247M0 125H247" stroke="#b22234" stroke-width="10"/><rect width="99" height="70" fill="#3c3b6e"/><g fill="white">'+Array.from({length:9},(_,j)=>Array.from({length:j%2?5:6},(_,i)=>'<circle cx="'+(8.25+8.25*(j%2)+i*16.5)+'" cy="'+(7+j*7)+'" r="2.4"/>').join("")).join("")+'</g></svg>';
  if(code==="wls")return '<svg class="flag" viewBox="0 0 30 20" aria-label="Wales" role="img"><path fill="white" d="M0 0H30V20H0Z"/><path fill="#00934b" d="M0 10H30V20H0Z"/><path fill="#d3223c" d="M2 5L6 4L5 2L9 5L8 7L11 10L10 3L15 5L20 2L18 6L23 5L18 10Q25 12 26 6L24 6L28 3V9L27 8Q26 14 20 12L24 17H18L20 15L16 13L15 17H11L14 12L10 13L8 17H4L7 15L8 12L3 13L2 10L6 11L5 7L2 7Z"/></svg>';
  if(Object.hasOwn(flags,code))return '<span class="flag" role="img" aria-label="'+label+'" style="background:'+flags[code]+'"></span>';
- if(/^[a-z]{2}$/.test(code))return '<span class="ico">'+[...code].map(c=>String.fromCodePoint(c.charCodeAt(0)+127365)).join("")+' '+label+'</span>';
+
  return code?'<span class="ico">'+label+'</span>':"";
 }
 const numeric = s => {
@@ -228,7 +235,7 @@ class DartsWM extends HTMLElement {
   const clock=f=>f?.at?'<span class="clock" data-when="'+Number(f.at)+'"></span>':"";
   const heading=(title,n)=>'<div class="line"><h3>'+title+'</h3><span class="badge">'+n+'</span></div>';
   const list=(items,render,id,limit=3)=>items.slice(0,limit).map(render).join("")+(items.length>limit?
-    '<details data-id="'+id+'" '+(this.open.has(id)?"open":"")+'><summary>Weitere anzeigen ('+(items.length-limit)+')</summary>'+items.slice(limit).map(render).join("")+'</details>':"");
+    '<details data-id="'+id+'" '+(this.open.has(id)?"open":"")+'><summary>Weitere anzeigen ('+(items.length-limit)+')</summary>'+items.slice(limit).map((item,i)=>render(item,i+limit)).join("")+'</details>':"");
   function entry(row,i){
    const result=row.score!=null, scores=String(row.score).split(":");
    const players=split(row.name).map((name,j)=>{
@@ -250,16 +257,24 @@ class DartsWM extends HTMLElement {
   function board(){
    const [s,t]=values("sets"),[l,r]=values("legs");
    const diff=s===null||t===null?0:s-t||(l!==null&&r!==null?l-r:0);
-   const ri=roundIndex(meta.round), best=Number(meta.best_of)||lengths[ri];
+   const pos=[1,2].map(n=>seeds.get(norm(val("player_"+n))));
+   const inferred=pos.every(Number.isInteger)&&pos[0]!==pos[1]?Math.floor(Math.log2(pos[0]^pos[1])):-1;
+   const ri=roundIndex(meta.round)>=0?roundIndex(meta.round):inferred;
+   const best=Number(meta.best_of)||lengths[ri];
    const format=ri>=0?'<div class="format">'+labels[ri]+' · Best of '+best+' Sätze</div>':"";
    const turn='<span title="Am Wurf" aria-label="Am Wurf">🎯</span>';
    const sets=Array.isArray(meta.sets)?meta.sets:[];
-   const history=sets.length?'<div class="history">'+sets.map((p,j)=>'<span><small>Satz '+(j+1)+'</small>'+escape(p[0])+' : '+escape(p[1])+'</span>').join("")+'</div>':"";
+   const history=sets.length?'<div class="history">'+sets.map((p,j)=>'<span><small>Satz '+(j+1)+'</small>'+escape(p[0]??"–")+' : '+escape(p[1]??"–")+'</span>').join("")+'</div>':"";
    const team=i=>{const p=player(val("player_"+i));return '<div><div class="center">'+(i===meta.throwing?turn:"")+p.icon+'</div><div class="name">'+p.label+'</div></div>'};
    const score=(n,lead)=>'<div class="score '+(lead?"lead":"")+'">'+fmt(n)+'</div>';
+   const points=meta.remaining_points;
+   const valid=Array.isArray(points)&&points.length===2&&points.every(v=>Number.isInteger(v)&&v>=0&&v<=501);
+   const current=Number.isInteger(s)&&Number.isInteger(t)&&Number.isInteger(l)&&Number.isInteger(r)&&sets.length===s+t+1;
+   const leg=current?'<div class="legno">Satz '+sets.length+' · Leg '+(l+r+1)+'</div>':"";
+   const rest=valid?trio('<b>'+points[0]+'</b>','<span class="label">Rest</span>','<b>'+points[1]+'</b>',"points"):"";
    return format+trio(team(1),'<span class="vs">VS</span>',team(2),"teams")+
      trio(score(s,diff>0),'<span class="label">Sätze</span>',score(t,diff<0),"sets")+
-     trio('<div>'+fmt(l)+'</div>','<span class="label">Legs</span>','<div>'+fmt(r)+'</div>',"legs")+
+     trio('<div>'+fmt(l)+'</div>','<span class="label">Legs</span>','<div>'+fmt(r)+'</div>',"legs")+rest+leg+
      (compact?"":history+'<div class="stats">'+stat("average","Average",120)+stat("max180","180er")+stat("checkout","Checkout",100)+'</div>');
   }
   const wins=new Map();
@@ -282,7 +297,9 @@ class DartsWM extends HTMLElement {
     '<p>'+escape(error||status)+'</p>')+'<p>Der kostenlose Tarif liefert den Vortag. Live-Daten und kommende Spiele sind nicht enthalten.</p></div>';
   const tree=!compact&&this.tree;
   const body=tree?bracket(demo?[]:results,player,this.level):free&&status!=="Archiv"?freePanel():live?board():'<div class="idle"><span class="label">'+idle+'</span>'+(next?'<h2>'+escape(next.name)+'</h2>'+clock(next):"")+'</div>';
-  const footer='<footer><span>'+escape(status||"Darts Live prüfen")+'</span><span>'+(isNaN(stamp)?"":"Aktualisiert "+time(stamp,true))+'</span></footer>';
+  const statsAt=Date.parse(meta.statistics_at);
+  const statsLabel=live&&Number.isFinite(statsAt)?'<span>Statistik '+time(statsAt,true)+'</span>':"";
+  const footer='<footer><span>'+escape(status||"Darts Live prüfen")+'</span>'+statsLabel+'<span>'+(isNaN(stamp)?"":"Aktualisiert "+time(stamp,true))+'</span></footer>';
   const tomorrowPanel='<details data-id="tomorrow" '+(this.open.has("tomorrow")?"open":"")+'><summary>Morgen ('+tomorrow.length+')</summary>'+(tomorrow.map(r=>entry(r,1)).join("")||'<p class="muted">Keine Begegnungen gemeldet</p>')+'</details>';
   const side='<aside>'+((free||status==="Archiv"||status==="Archiv abgelaufen")?'':'<section>'+heading("Heutiger Spielplan",fixtures.length)+(list(fixtures,entry,"schedule")||'<span class="muted">Keine weiteren Begegnungen</span>')+tomorrowPanel+'</section>')+
     '<section>'+heading("Letzte Ergebnisse",results.length)+(list(results,entry,"results")||'<span class="muted">Noch keine Ergebnisse</span>')+

@@ -1,6 +1,6 @@
 # Darts Live Card · WM 2026/27
 
-Testversion 0.3.0. Noch nicht in Home Assistant oder mit authentifizierten Live-Daten getestet.
+Testversion 0.3.1. Noch nicht in Home Assistant oder mit authentifizierten Live-Daten getestet.
 
 Zuerst [Darts Live](https://github.com/Obstiii/ha-darts-live) installieren. Dieses Repository in HACS als Dashboard hinzufügen, herunterladen und den Browser neu laden. Eine manuelle Karte hinzufügen.
 
@@ -10,6 +10,12 @@ layout: full
 ```
 
 Für die Kurzansicht layout auf compact setzen. Die Entitäts-IDs mit dartswm_ beibehalten.
+
+## Version 0.3.1
+
+Laufender Satz und Leg, Restpunkte bei expliziten Daten, Zeit der letzten Statistik, korrigierte Flaggen und nur ein Countdown im Spielplan. Bei fehlender Runde verwendet die Karte die Position der beiden Teilnehmer in der WM-Auslosung.
+
+Die Restanzeige erscheint in der Demo und bei zwei expliziten Restwerten zwischen 0 und 501. Für [DartsAPI Live](https://dartsapi.com/documentation/endpoints/live) ist derzeit kein Restpunktefeld dokumentiert. Bei fehlenden Werten bleibt das Attribut remaining_points leer. Es erfolgt keine Hochrechnung. Die Wurfmarkierung verschwindet zwischen den Legs. Die Zeit der letzten Statistik kann von der letzten Abfrage abweichen.
 
 ## Version 0.3.0
 

@@ -1,3 +1,7 @@
+# 0.3.1
+
+Laufender Satz und Leg, Restpunkte bei expliziten Daten, Zeit der letzten Statistik, korrigierte Flaggen und nur ein Countdown im Spielplan. Bei fehlender Runde verwendet die Karte die Position der beiden Teilnehmer in der WM-Auslosung.
+
 # 0.3.0
 
 Turnierbaum mit Rundenauswahl, Favoritenstatus und Vortagsansicht. Die Spielanzeige unterstützt Satzverlauf, Runde, Wurfmarkierung und den Spielplan von morgen.
